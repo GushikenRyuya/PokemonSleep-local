@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Pokémon Sleep Box</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Pokémon Sleep Personal Box</p>
+        <h1>My Pokémon Sleep Box</h1>
+      </div>
+      <button id="reloadBtn" class="icon-btn" title="再同期">↻</button>
+    </header>
+
+    <section class="notice">
+      <div class="notice-icon">i</div>
+      <div>
+        <strong>GitHub Pages + Google Apps Script + Google Sheets</strong>
+        <p>master_ja を読み込み、あなた専用の所持ポケモン情報を別スプレッドシートへ保存します。</p>
+      </div>
+    </section>
+
+    <section class="toolbar-card">
+      <div class="toolbar-row">
+        <div class="tabs">
+          <button class="tab active" data-tab="pokemon">POKÉMON</button>
+          <button class="tab" data-tab="box">BOX</button>
+        </div>
+        <div class="toolbar-actions">
+          <input id="searchInput" class="search-input" type="search" placeholder="名前・タイプ・スキルで検索" />
+          <select id="typeFilter" class="select-input">
+            <option value="">タイプ: すべて</option>
+          </select>
+          <select id="specialtyFilter" class="select-input">
+            <option value="">得意: すべて</option>
+          </select>
+          <label class="switch-label">
+            <input id="ownedOnly" type="checkbox" />
+            <span>所持のみ</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="toolbar-row settings-row">
+        <label class="inline-field">
+          <span>API URL</span>
+          <input id="apiUrlInput" type="text" placeholder="Apps Script Web App URL" />
+        </label>
+        <label class="inline-field small">
+          <span>userKey</span>
+          <input id="userKeyInput" type="text" placeholder="my-box" />
+        </label>
+        <button id="saveSettingsBtn" class="secondary-btn">設定保存</button>
+        <span id="statusText" class="status-text">未接続</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summaryGrid">
+      <article class="summary-card">
+        <p class="summary-label">図鑑登録種数</p>
+        <p class="summary-value" id="ownedSpecies">0</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">所持合計数</p>
+        <p class="summary-value" id="ownedCount">0</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">色違い登録</p>
+        <p class="summary-value" id="shinyCount">0</p>
+      </article>
+      <article class="summary-card accent">
+        <p class="summary-label">お気に入り</p>
+        <p class="summary-value" id="favoriteCount">0</p>
+      </article>
+    </section>
+
+    <main>
+      <div id="loadingPanel" class="loading-panel">データ読み込み中...</div>
+      <div id="emptyState" class="empty-state hidden">表示できるポケモンがありません。</div>
+      <section id="cardGrid" class="card-grid"></section>
+    </main>
+  </div>
+
+  <dialog id="editorModal" class="editor-modal">
+    <form method="dialog" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="modalNo">No.---</p>
+            <h2 id="modalTitle">ポケモン</h2>
+          </div>
+          <button id="closeModalBtn" class="icon-btn" type="button">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-hero">
+            <img id="modalImage" alt="pokemon" class="modal-image" />
+            <div class="modal-meta">
+              <div class="chip-row">
+                <span class="chip type-chip" id="modalType">タイプ</span>
+                <span class="chip specialty-chip" id="modalSpecialty">得意</span>
+              </div>
+              <dl class="meta-list">
+                <div><dt>メインスキル</dt><dd id="modalSkill">-</dd></div>
+                <div><dt>おてつだい間隔</dt><dd id="modalFrequency">-</dd></div>
+                <div><dt>食材確率</dt><dd id="modalIngRate">-</dd></div>
+                <div><dt>スキル確率</dt><dd id="modalSkillRate">-</dd></div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="section-title">保存するデータ</div>
+          <div class="form-grid">
+            <label>
+              <span>所持数</span>
+              <input id="ownedCountInput" type="number" min="0" max="999" value="0" />
+            </label>
+            <label>
+              <span>色違い数</span>
+              <input id="shinyCountInput" type="number" min="0" max="999" value="0" />
+            </label>
+            <label>
+              <span>現在レベル</span>
+              <input id="levelInput" type="number" min="1" max="100" value="1" />
+            </label>
+            <label>
+              <span>初回入手日</span>
+              <input id="caughtDateInput" type="date" />
+            </label>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="check-pill"><input id="favoriteInput" type="checkbox" /><span>お気に入り</span></label>
+            <label class="check-pill"><input id="raisedInput" type="checkbox" /><span>育成中</span></label>
+          </div>
+
+          <label class="textarea-label">
+            <span>メモ</span>
+            <textarea id="noteInput" rows="4" maxlength="300" placeholder="個体メモ、厳選状況、イベント個体など"></textarea>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button id="deleteBtn" type="button" class="ghost-btn">入力クリア</button>
+          <button id="saveBtn" type="button" class="primary-btn">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
